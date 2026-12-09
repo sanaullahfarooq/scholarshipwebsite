@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { site, link } from '../../lib/site';
+import { safeMailto } from '../../lib/safe-url';
+---
+
+<BaseLayout title={`About ${site.siteName}`} description={`${site.siteName} lists verified scholarships for international students, organised by country, degree and deadline.`}>
+  <section class="phead">
+    <div class="wrap narrow">
+      <Breadcrumbs items={[{ name: 'About' }]} />
+      <h1>About {site.siteName}</h1>
+    </div>
+  </section>
+  <div class="wrap narrow sec prose">
+    <p>{site.siteName} helps students from every country find scholarships to study abroad. We list government, university and foundation scholarships for Bachelor's, Master's, PhD and postdoctoral study, and organise them by country, degree, subject and deadline.</p>
+    <h2>How we list scholarships</h2>
+    <ul>
+      <li>Every listing links to the official website of the funder or university.</li>
+      <li>We update deadlines when new rounds open and mark closed scholarships clearly.</li>
+      <li>We never charge fees and are not an agent. Be careful of anyone asking for payment to "process" a scholarship.</li>
+    </ul>
+    <h2>Contact</h2>
+    <p>Spotted an error or a new scholarship? Email us at <a href={safeMailto(site.contactEmail)}>{site.contactEmail}</a> or browse <a href={link('/scholarships/')}>all scholarships</a>.</p>
+  </div>
+</BaseLayout>

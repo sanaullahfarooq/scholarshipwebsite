@@ -1,0 +1,14 @@
+---
+import PostView from '../../components/PostView.astro';
+import { loadData, paths, type Guide } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const d = await loadData();
+  return d.guides.map((g) => ({ params: { slug: g.id }, props: { g } }));
+}
+const { g } = Astro.props as { g: Guide };
+const d = await loadData();
+const related = d.guides.filter((o) => o.id !== g.id).slice(0, 5).map((o) => ({ href: paths.guide(o.id), title: o.data.title }));
+---
+
+<PostView entry={g} section={{ name: 'Guides', href: '/guides/' }} related={related} />

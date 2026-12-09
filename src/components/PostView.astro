@@ -1,0 +1,69 @@
+---
+// Shared article page for News and Guides.
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import { site, link, asset, formatDate, isoDate } from '../lib/site';
+import type { News, Guide } from '../lib/data';
+
+interface Props {
+  entry: News | Guide;
+  section: { name: string; href: string };
+  related: { href: string; title: string }[];
+}
+const { entry, section, related } = Astro.props;
+const { Content } = await render(entry);
+const x = entry.data;
+const author = 'author' in x ? x.author : site.siteName;
+const siteUrl = Astro.site ?? new URL('https://example.com');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': section.name === 'News' ? 'NewsArticle' : 'Article',
+  headline: x.title,
+  description: x.seoDescription || x.excerpt,
+  datePublished: isoDate(x.publishedAt),
+  dateModified: isoDate(x.updatedAt ?? x.publishedAt),
+  mainEntityOfPage: new URL(Astro.url.pathname, siteUrl).href,
+  author: { '@type': author === site.siteName ? 'Organization' : 'Person', name: author },
+  publisher: { '@type': 'Organization', name: site.siteName },
+  ...(x.coverImage ? { image: new URL(asset(x.coverImage)!, siteUrl).href } : {}),
+};
+---
+
+<BaseLayout
+  title={x.seoTitle || x.title}
+  brandSuffix
+  description={x.seoDescription || x.excerpt}
+  ogType="article"
+  image={asset(x.coverImage)}
+  publishedTime={isoDate(x.publishedAt)}
+  modifiedTime={isoDate(x.updatedAt)}
+  jsonLd={jsonLd}
+>
+  <section class="phead">
+    <div class="wrap narrow">
+      <Breadcrumbs items={[section, { name: x.title }]} />
+      <p class="post-kind">{x.category}</p>
+      <h1>{x.title}</h1>
+      <p class="post-meta">
+        By {author} · {formatDate(x.publishedAt)}
+        {'readTime' in x && <> · {x.readTime}</>}
+        {x.updatedAt && <> · Updated {formatDate(x.updatedAt)}</>}
+      </p>
+    </div>
+  </section>
+  <div class="wrap narrow sec">
+    {x.coverImage && <img class="cover" src={asset(x.coverImage)} alt={x.title} width="1200" height="630" />}
+    <p class="lead">{x.excerpt}</p>
+    <article class="prose"><Content /></article>
+    {'tags' in x && x.tags.length > 0 && <ul class="pill-grid small">{x.tags.map((t) => <li><span>{t}</span></li>)}</ul>}
+    {
+      related.length > 0 && (
+        <section class="related">
+          <h2>More from {section.name}</h2>
+          <ul class="side-list">{related.map((r) => <li><a href={link(r.href)}>{r.title}</a></li>)}</ul>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

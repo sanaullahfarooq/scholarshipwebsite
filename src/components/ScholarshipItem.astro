@@ -1,0 +1,46 @@
+---
+import Flag from './Flag.astro';
+import Icon from './Icon.astro';
+import { link } from '../lib/site';
+import { paths, statusOf, deadlineText, daysLeft, countryLabel, type Scholarship, type Data } from '../lib/data';
+
+interface Props {
+  s: Scholarship;
+  data: Data;
+  headingLevel?: 'h2' | 'h3';
+}
+const { s, data, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const countries = s.data.countries.map((id) => data.countryById.get(id)!).filter(Boolean);
+const levels = s.data.levels.map((id) => data.levelById.get(id)!).filter(Boolean);
+const status = statusOf(s);
+const days = daysLeft(s.data.deadline);
+const statusLabel =
+  status === 'closed' ? 'Closed' : status === 'rolling' ? 'Rolling' : status === 'closing' ? `${days} days left` : 'Open';
+---
+
+<article class={`sch ${status === 'closed' ? 'is-closed' : ''}`}>
+  <div class="sch-flag">
+    {countries[0] && <Flag code={countries[0].data.code} size="lg" />}
+  </div>
+  <div class="sch-body">
+    <H class="sch-title"><a href={link(paths.scholarship(s.id))}>{s.data.title}</a></H>
+    <p class="sch-host">
+      <Icon name="building" size={14} />
+      {s.data.host}
+      <span class="dot" aria-hidden="true">·</span>
+      {countries.map((c, i) => (
+        <>{i > 0 && ', '}<a href={link(paths.country(c.id))}>{countryLabel(c)}</a></>
+      ))}
+    </p>
+    <p class="sch-summary">{s.data.summary}</p>
+    <ul class="sch-tags">
+      <li class={`tag tag-${s.data.funding}`}>{s.data.funding === 'fully-funded' ? 'Fully Funded' : 'Partial Funding'}</li>
+      {levels.map((l) => <li class="tag"><a href={link(paths.level(l.id))}>{l.data.name}</a></li>)}
+      <li class={`tag tag-status tag-${status}`}>
+        <Icon name="calendar" size={13} />
+        {status === 'closed' ? `Closed · ${deadlineText(s)}` : `${deadlineText(s)} · ${statusLabel}`}
+      </li>
+    </ul>
+  </div>
+</article>

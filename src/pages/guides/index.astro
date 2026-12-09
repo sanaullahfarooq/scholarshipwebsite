@@ -1,0 +1,13 @@
+---
+import PostList from '../../components/PostList.astro';
+import { loadData, paths } from '../../lib/data';
+
+const d = await loadData();
+---
+
+<PostList
+  title="Scholarship Application Guides"
+  description="Step-by-step guides to winning scholarships: motivation letters, research proposals, interviews and programme-specific playbooks."
+  crumb="Guides"
+  posts={d.guides.map((g) => ({ href: paths.guide(g.id), title: g.data.title, excerpt: g.data.excerpt, date: g.data.publishedAt, kind: g.data.category }))}
+/>

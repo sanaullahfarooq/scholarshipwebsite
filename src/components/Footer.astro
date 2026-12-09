@@ -1,0 +1,58 @@
+---
+import Icon from './Icon.astro';
+import { site, link, year } from '../lib/site';
+import { safeHttpUrl, safeMailto } from '../lib/safe-url';
+import { loadData, paths, countryLabel } from '../lib/data';
+
+const d = await loadData();
+const socials = [
+  ['Facebook', site.socialFacebook],
+  ['X / Twitter', site.socialTwitter],
+  ['LinkedIn', site.socialLinkedin],
+  ['Telegram', site.socialTelegram],
+].filter(([, url]) => safeHttpUrl(url, '') !== '');
+---
+
+<footer class="ftr">
+  <div class="wrap ftr-grid">
+    <div class="ftr-brand">
+      <a href={link('/')} class="brand brand-light">
+        <span class="brand-mark"><Icon name="cap" size={20} /></span>
+        <span class="brand-text"><strong>{site.siteName}</strong><small>{site.siteTagline}</small></span>
+      </a>
+      <p>{site.footerDisclaimer}</p>
+      <ul class="ftr-social">
+        {socials.map(([name, url]) => <li><a href={safeHttpUrl(url)} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
+        <li><a href={safeMailto(site.contactEmail)}>Email</a></li>
+        <li><a href={link('/rss.xml')}>RSS</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="ftr-h">Top countries</p>
+      <ul class="ftr-cols">
+        {d.popularCountries.slice(0, 10).map((c) => <li><a href={link(paths.country(c.id))}>Scholarships in {countryLabel(c)}</a></li>)}
+      </ul>
+    </div>
+    <div>
+      <p class="ftr-h">By degree</p>
+      <ul>
+        {d.levels.map((l) => <li><a href={link(paths.level(l.id))}>{l.data.name} Scholarships</a></li>)}
+        <li><a href={link(paths.funding('fully-funded'))}>Fully Funded Scholarships</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="ftr-h">Explore</p>
+      <ul>
+        <li><a href={link('/scholarships/')}>All scholarships</a></li>
+        <li><a href={link('/deadlines/')}>Deadlines {year}</a></li>
+        <li><a href={link('/news/')}>Scholarship news</a></li>
+        <li><a href={link('/guides/')}>Application guides</a></li>
+        <li><a href={link('/about/')}>About us</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap ftr-bottom">
+    <span>© {new Date().getFullYear()} {site.siteName}. All rights reserved.</span>
+    <span>We never charge fees to apply for scholarships.</span>
+  </div>
+</footer>

@@ -1,0 +1,27 @@
+{
+  "siteName": "EduGrant",
+  "siteTagline": "Scholarships for International Students",
+  "siteDescription": "Find fully funded scholarships for international students in {year}: Bachelor's, Master's, PhD and postdoc awards by country, subject and deadline, with official links and how to apply.",
+  "targetYear": "2027",
+  "heroTitle": "Fully Funded Scholarships {year} for International Students",
+  "heroSubtitle": "Verified government, university and foundation scholarships, organised by country, degree level and deadline. Every listing links to the official application page.",
+  "contactEmail": "hello@example.com",
+  "socialFacebook": "https://example.com/facebook",
+  "socialTwitter": "https://example.com/x",
+  "socialLinkedin": "https://example.com/linkedin",
+  "socialTelegram": "https://example.com/telegram",
+  "footerDisclaimer": "We list publicly announced scholarships for information only and are not affiliated with any funder. Always confirm eligibility and deadlines on the official website. We never charge application fees.",
+  "seo": {
+    "countryTitle": "Fully Funded Scholarships in {country} for International Students {year}",
+    "countryDescription": "Explore {count} scholarships in {country} for international students in {year}: fully funded Bachelor's, Master's and PhD awards with eligibility, deadlines and how to apply.",
+    "levelTitle": "Fully Funded {level} Scholarships {year} for International Students",
+    "levelDescription": "Browse {count} {level} scholarships for international students in {year}, including fully funded government and university awards worldwide, with deadlines and application steps.",
+    "subjectTitle": "{subject} Scholarships {year} for International Students",
+    "subjectDescription": "Find {count} {subject} scholarships for international students in {year}: fully funded Bachelor's, Master's and PhD awards with eligibility and deadlines.",
+    "levelCountryTitle": "Fully Funded {level} Scholarships in {country} {year}",
+    "levelCountryDescription": "{count} {level} scholarships in {country} for international students in {year}: fully funded awards, eligibility, deadlines and how to apply.",
+    "fundingTitle": "{funding} Scholarships {year} for International Students",
+    "fundingDescription": "Browse {count} {funding} scholarships for international students in {year} by country and degree level, with deadlines and official application links.",
+    "scholarshipTitle": "{title}"
+  }
+}

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import { link, formatDate } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  crumb: string;
+  posts: { href: string; title: string; excerpt: string; date: Date; kind: string }[];
+}
+const { title, description, crumb, posts } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: crumb }]} />
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+    </div>
+  </section>
+  <div class="wrap sec">
+    <div class="post-grid">
+      {
+        posts.map((p) => (
+          <a class="post-card" href={link(p.href)}>
+            <span class="post-kind">{p.kind}</span>
+            <h2>{p.title}</h2>
+            <span class="post-ex">{p.excerpt}</span>
+            <span class="post-date">{formatDate(p.date)}</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

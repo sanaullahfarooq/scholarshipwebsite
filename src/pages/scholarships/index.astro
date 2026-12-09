@@ -1,0 +1,144 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ScholarshipItem from '../../components/ScholarshipItem.astro';
+import { year } from '../../lib/site';
+import { loadData, FUNDING, isOpen, countryLabel } from '../../lib/data';
+
+const d = await loadData();
+const usedCountries = d.countries.filter((c) => (d.countryCount.get(c.id) ?? 0) > 0);
+const title = `All Scholarships ${year} for International Students`;
+const description = `Search ${d.scholarships.length} scholarships for international students in ${year}. Filter by country, degree level, subject and funding, and see which are open now.`;
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'All scholarships' }]} />
+      <h1>{title}</h1>
+      <p class="lead">Filter {d.scholarships.length} scholarships by destination, degree, subject and funding. Open scholarships are listed first.</p>
+    </div>
+  </section>
+
+  <div class="wrap finder">
+    <form class="filters" id="filters" role="search">
+      <div class="f-field f-q">
+        <label for="f-q">Keyword</label>
+        <input id="f-q" name="q" type="search" placeholder="e.g. Chevening, engineering, Japan" maxlength="80" />
+      </div>
+      <div class="f-field">
+        <label for="f-country">Country</label>
+        <select id="f-country" name="country">
+          <option value="">All countries</option>
+          {usedCountries.map((c) => <option value={c.id}>{countryLabel(c)}</option>)}
+        </select>
+      </div>
+      <div class="f-field">
+        <label for="f-level">Degree</label>
+        <select id="f-level" name="level">
+          <option value="">All degrees</option>
+          {d.levels.map((l) => <option value={l.id}>{l.data.name}</option>)}
+        </select>
+      </div>
+      <div class="f-field">
+        <label for="f-subject">Subject</label>
+        <select id="f-subject" name="subject">
+          <option value="">All subjects</option>
+          {d.subjects.map((s) => <option value={s.id}>{s.data.name}</option>)}
+        </select>
+      </div>
+      <div class="f-field">
+        <label for="f-funding">Funding</label>
+        <select id="f-funding" name="funding">
+          <option value="">Any funding</option>
+          {FUNDING.map((f) => <option value={f.id}>{f.name}</option>)}
+        </select>
+      </div>
+      <label class="f-check"><input type="checkbox" id="f-open" name="open" value="1" /> Open only</label>
+      <button type="button" class="btn btn-ghost" id="f-reset">Reset</button>
+    </form>
+
+    <p class="finder-count" id="f-count" aria-live="polite">{d.scholarships.length} scholarships</p>
+
+    <div class="sch-list" id="f-list">
+      {
+        d.scholarships.map((s) => (
+          <div
+            class="f-item"
+            data-search={[s.data.title, s.data.host, s.data.summary, s.data.eligibleNationalities].join(' ').toLowerCase()}
+            data-countries={s.data.countries.join('|')}
+            data-levels={s.data.levels.join('|')}
+            data-subjects={s.data.subjects.join('|')}
+            data-funding={s.data.funding}
+            data-open={isOpen(s) ? '1' : '0'}
+          >
+            <ScholarshipItem s={s} data={d} headingLevel="h2" />
+          </div>
+        ))
+      }
+    </div>
+    <div class="empty" id="f-empty" hidden>
+      <p>No scholarships match these filters. <button type="button" class="linkish" id="f-empty-reset">Clear filters</button></p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('filters') as HTMLFormElement;
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.f-item'));
+    const countEl = document.getElementById('f-count')!;
+    const emptyEl = document.getElementById('f-empty')!;
+    const field = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const q = field<HTMLInputElement>('f-q');
+    const selects = ['country', 'level', 'subject', 'funding'].map((n) => field<HTMLSelectElement>(`f-${n}`));
+    const openOnly = field<HTMLInputElement>('f-open');
+
+    // Restore filters from the URL. Values are only accepted if they match an existing option.
+    const params = new URLSearchParams(location.search);
+    q.value = (params.get('q') || '').slice(0, 80);
+    for (const sel of selects) {
+      const v = params.get(sel.name);
+      if (v && Array.from(sel.options).some((o) => o.value === v)) sel.value = v;
+    }
+    openOnly.checked = params.get('open') === '1';
+
+    function apply() {
+      const term = q.value.trim().toLowerCase();
+      const [country, level, subject, funding] = selects.map((s) => s.value);
+      let shown = 0;
+      for (const el of items) {
+        const ds = el.dataset;
+        const subjects = ds.subjects ? ds.subjects.split('|') : [];
+        const ok =
+          (!term || ds.search!.includes(term)) &&
+          (!country || ds.countries!.split('|').includes(country)) &&
+          (!level || ds.levels!.split('|').includes(level)) &&
+          (!subject || subjects.length === 0 || subjects.includes(subject)) &&
+          (!funding || ds.funding === funding) &&
+          (!openOnly.checked || ds.open === '1');
+        el.hidden = !ok;
+        if (ok) shown++;
+      }
+      countEl.textContent = `${shown} of ${items.length} scholarships`;
+      emptyEl.hidden = shown > 0;
+
+      const next = new URLSearchParams();
+      if (term) next.set('q', q.value.trim());
+      selects.forEach((s) => s.value && next.set(s.name, s.value));
+      if (openOnly.checked) next.set('open', '1');
+      const qs = next.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    }
+
+    function reset() {
+      form.reset();
+      apply();
+    }
+
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('input', apply);
+    form.addEventListener('change', apply);
+    document.getElementById('f-reset')!.addEventListener('click', reset);
+    document.getElementById('f-empty-reset')!.addEventListener('click', reset);
+    apply();
+  </script>
+</BaseLayout>

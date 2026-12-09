@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { link, year } from '../lib/site';
+import { loadData, paths } from '../lib/data';
+
+const d = await loadData();
+const title = `Scholarships by Subject ${year}`;
+---
+
+<BaseLayout
+  title={title}
+  description={`Scholarships for international students by field of study: engineering, medicine, business, computer science, law and more for ${year}.`}
+>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'Subjects' }]} />
+      <h1>{title}</h1>
+      <p class="lead">Each subject page also includes scholarships that are open to all fields of study.</p>
+    </div>
+  </section>
+  <div class="wrap sec tax-cards">
+    {
+      d.subjects.map((s) => (
+        <section class="tax-card">
+          <h2><a href={link(paths.subject(s.id))}>{s.data.name} Scholarships</a> <span class="count">{d.inSubject(s.id).length}</span></h2>
+          {s.data.intro && <p>{s.data.intro}</p>}
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>

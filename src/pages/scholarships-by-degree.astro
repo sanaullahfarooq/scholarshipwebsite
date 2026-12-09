@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { link, year } from '../lib/site';
+import { loadData, paths, countryLabel } from '../lib/data';
+
+const d = await loadData();
+const title = `Scholarships by Degree Level ${year}`;
+---
+
+<BaseLayout
+  title={title}
+  description={`Find Bachelor's, Master's, PhD and postdoctoral scholarships for international students in ${year}, with links by country.`}
+>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'Degrees' }]} />
+      <h1>{title}</h1>
+      <p class="lead">Pick your level of study, then narrow down by country.</p>
+    </div>
+  </section>
+  <div class="wrap sec tax-cards">
+    {
+      d.levels.map((l) => {
+        const items = d.inLevel(l.id);
+        const countries = d.countries.filter((c) => items.some((s) => s.data.countries.includes(c.id)));
+        return (
+          <section class="tax-card">
+            <h2><a href={link(paths.level(l.id))}>{l.data.name} Scholarships</a> <span class="count">{items.length}</span></h2>
+            {l.data.intro && <p>{l.data.intro}</p>}
+            <ul class="pill-grid small">
+              {countries.map((c) => <li><a href={link(paths.levelCountry(l.id, c.id))}>{l.data.name} in {countryLabel(c)}</a></li>)}
+            </ul>
+          </section>
+        );
+      })
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,180 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ScholarshipItem from '../components/ScholarshipItem.astro';
+import Flag from '../components/Flag.astro';
+import Icon from '../components/Icon.astro';
+import { site, link, fill, year, formatDate } from '../lib/site';
+import { loadData, paths, isOpen, sortByDeadline, deadlineText, countryLabel, FUNDING } from '../lib/data';
+
+const d = await loadData();
+const heroTitle = fill(site.heroTitle, {});
+const title = `${heroTitle} | ${site.siteName}`;
+const latest = d.scholarships.filter(isOpen).slice(0, 8);
+const featured = d.scholarships.filter((s) => s.data.featured && isOpen(s)).slice(0, 3);
+const closingSoon = sortByDeadline(d.scholarships).slice(0, 6);
+const countriesWithCount = d.countries
+  .map((c) => ({ c, n: d.countryCount.get(c.id) ?? 0 }))
+  .filter((x) => x.n > 0)
+  .sort((a, b) => b.n - a.n || a.c.data.name.localeCompare(b.c.data.name));
+const openCount = d.scholarships.filter(isOpen).length;
+
+const siteUrl = Astro.site ?? new URL('https://example.com');
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: site.siteName,
+    url: new URL(link('/'), siteUrl).href,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${new URL(link('/scholarships/'), siteUrl).href}?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: site.siteName,
+    url: new URL(link('/'), siteUrl).href,
+  },
+];
+---
+
+<BaseLayout title={title} jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow"><Icon name="sparkles" size={14} /> {openCount} scholarships open for {year}</p>
+      <h1>{heroTitle}</h1>
+      <p class="hero-sub">{site.heroSubtitle}</p>
+
+      <form class="hero-search" action={link('/scholarships/')} method="get" role="search">
+        <div class="hs-field hs-q">
+          <label class="sr-only" for="hs-q">Keyword</label>
+          <Icon name="search" size={18} />
+          <input id="hs-q" type="search" name="q" placeholder="Scholarship, university or subject" maxlength="80" />
+        </div>
+        <div class="hs-field">
+          <label class="sr-only" for="hs-country">Country</label>
+          <select id="hs-country" name="country">
+            <option value="">Any country</option>
+            {countriesWithCount.map(({ c }) => <option value={c.id}>{countryLabel(c)}</option>)}
+          </select>
+        </div>
+        <div class="hs-field">
+          <label class="sr-only" for="hs-level">Degree</label>
+          <select id="hs-level" name="level">
+            <option value="">Any degree</option>
+            {d.levels.map((l) => <option value={l.id}>{l.data.name}</option>)}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-accent">Find scholarships</button>
+      </form>
+
+      <ul class="hero-chips">
+        <li><a href={link(paths.funding('fully-funded'))}>Fully funded</a></li>
+        {d.levels.map((l) => <li><a href={link(paths.level(l.id))}>{l.data.name}</a></li>)}
+        <li><a href={link('/deadlines/')}>Closing soon</a></li>
+      </ul>
+    </div>
+  </section>
+
+  {
+    featured.length > 0 && (
+      <section class="wrap featured">
+        {featured.map((s) => {
+          const c = d.countryById.get(s.data.countries[0])!;
+          return (
+            <a class="feat-card" href={link(paths.scholarship(s.id))}>
+              <span class="feat-top"><Flag code={c.data.code} /> {countryLabel(c)} · {s.data.funding === 'fully-funded' ? 'Fully funded' : 'Partial'}</span>
+              <strong>{s.data.title}</strong>
+              <span class="feat-dl"><Icon name="calendar" size={13} /> {deadlineText(s)}</span>
+            </a>
+          );
+        })}
+      </section>
+    )
+  }
+
+  <div class="wrap layout">
+    <section class="layout-main" aria-labelledby="latest-h">
+      <div class="sec-row">
+        <h2 id="latest-h" class="sec-h">Latest scholarships</h2>
+        <a href={link('/scholarships/')} class="more">View all <Icon name="arrow-right" size={14} /></a>
+      </div>
+      <div class="sch-list">{latest.map((s) => <ScholarshipItem s={s} data={d} />)}</div>
+      <a href={link('/scholarships/')} class="btn btn-outline btn-block">Browse all {d.scholarships.length} scholarships</a>
+    </section>
+
+    <aside class="layout-side">
+      <div class="side-box">
+        <p class="side-h"><Icon name="clock" size={15} /> Closing soon</p>
+        <ul class="dl-list">
+          {closingSoon.map((s) => (
+            <li>
+              <a href={link(paths.scholarship(s.id))}>{s.data.title}</a>
+              <span>{formatDate(s.data.deadline)}</span>
+            </li>
+          ))}
+        </ul>
+        <a class="side-more" href={link('/deadlines/')}>All deadlines <Icon name="arrow-right" size={13} /></a>
+      </div>
+      <div class="side-box">
+        <p class="side-h">By degree</p>
+        <ul class="side-list">
+          {d.levels.map((l) => <li><a href={link(paths.level(l.id))}>{l.data.name} Scholarships <span class="n">{d.levelCount.get(l.id)}</span></a></li>)}
+          {FUNDING.map((f) => <li><a href={link(paths.funding(f.id))}>{f.name}</a></li>)}
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="sec-row">
+        <h2 class="sec-h">Scholarships by country</h2>
+        <a href={link('/scholarships-by-country/')} class="more">All countries <Icon name="arrow-right" size={14} /></a>
+      </div>
+      <ul class="country-grid">
+        {countriesWithCount.slice(0, 16).map(({ c, n }) => (
+          <li>
+            <a href={link(paths.country(c.id))}>
+              <Flag code={c.data.code} size="lg" />
+              <span><strong>Scholarships in {countryLabel(c)}</strong><small>{n} scholarship{n === 1 ? '' : 's'}</small></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap sec">
+    <h2 class="sec-h">Scholarships by subject</h2>
+    <ul class="pill-grid">
+      {d.subjects.map((s) => <li><a href={link(paths.subject(s.id))}>{s.data.name}</a></li>)}
+    </ul>
+  </section>
+
+  {
+    (d.news.length > 0 || d.guides.length > 0) && (
+      <section class="wrap sec">
+        <div class="sec-row">
+          <h2 class="sec-h">News & guides</h2>
+          <a href={link('/news/')} class="more">All news <Icon name="arrow-right" size={14} /></a>
+        </div>
+        <div class="post-grid">
+          {[...d.news.slice(0, 3).map((n) => ({ href: paths.news(n.id), e: n, kind: n.data.category })),
+            ...d.guides.slice(0, 3).map((g) => ({ href: paths.guide(g.id), e: g, kind: 'Guide' }))]
+            .slice(0, 6)
+            .map(({ href, e, kind }) => (
+              <a class="post-card" href={link(href)}>
+                <span class="post-kind">{kind}</span>
+                <strong>{e.data.title}</strong>
+                <span class="post-ex">{e.data.excerpt}</span>
+                <span class="post-date">{formatDate(e.data.publishedAt)}</span>
+              </a>
+            ))}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

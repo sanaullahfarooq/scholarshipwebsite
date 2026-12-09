@@ -1,0 +1,204 @@
+---
+// Generates every category page from the CMS:
+//   /scholarships-in-usa/            (country)
+//   /masters-scholarships/           (degree level)
+//   /engineering-scholarships/       (subject)
+//   /fully-funded-scholarships/      (funding)
+//   /masters-scholarships-in-usa/    (degree + country, only when it has scholarships)
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ScholarshipItem from '../components/ScholarshipItem.astro';
+import Faq from '../components/Faq.astro';
+import Flag from '../components/Flag.astro';
+import Icon from '../components/Icon.astro';
+import { link } from '../lib/site';
+import {
+  loadData,
+  taxonomyPages,
+  taxonomySeo,
+  paths,
+  isOpen,
+  countryLabel,
+  FUNDING,
+  type TaxPage,
+} from '../lib/data';
+
+export async function getStaticPaths() {
+  const d = await loadData();
+  return taxonomyPages(d).map((p) => ({ params: { page: p.slug }, props: { p } }));
+}
+
+const { p } = Astro.props as { p: TaxPage };
+const d = await loadData();
+const seo = taxonomySeo(p);
+const open = p.items.filter(isOpen);
+const closed = p.items.filter((s) => !isOpen(s));
+
+const entry = p.kind === 'country' ? p.country : p.kind === 'level' ? p.level : p.kind === 'subject' ? p.subject : null;
+const Content = entry ? (await render(entry)).Content : null;
+const intro = entry?.data.intro || (p.kind === 'levelCountry' ? p.country.data.intro : null) || seo.description;
+const faqs = entry?.data.faqs ?? [];
+
+// Breadcrumbs
+const crumbs: { name: string; href?: string }[] =
+  p.kind === 'country'
+    ? [{ name: 'Countries', href: '/scholarships-by-country/' }, { name: p.country.data.name }]
+    : p.kind === 'level'
+      ? [{ name: 'Degrees', href: '/scholarships-by-degree/' }, { name: seo.name }]
+      : p.kind === 'subject'
+        ? [{ name: 'Subjects', href: '/scholarships-by-subject/' }, { name: seo.name }]
+        : p.kind === 'funding'
+          ? [{ name: 'Scholarships', href: '/scholarships/' }, { name: seo.name }]
+          : [
+              { name: 'Countries', href: '/scholarships-by-country/' },
+              { name: p.country.data.name, href: paths.country(p.country.id) },
+              { name: p.level.data.name },
+            ];
+
+// "Narrow down" chips: links to combination pages that exist.
+const combos: { label: string; href: string; count: number }[] = [];
+if (p.kind === 'country') {
+  for (const l of d.levels) {
+    const n = p.items.filter((s) => s.data.levels.includes(l.id)).length;
+    if (n) combos.push({ label: `${l.data.name} in ${countryLabel(p.country)}`, href: paths.levelCountry(l.id, p.country.id), count: n });
+  }
+} else if (p.kind === 'level' || p.kind === 'levelCountry') {
+  for (const c of d.countries) {
+    const n = d.inLevel(p.level.id).filter((s) => s.data.countries.includes(c.id)).length;
+    if (n && !(p.kind === 'levelCountry' && c.id === p.country.id))
+      combos.push({ label: `${p.level.data.name} in ${countryLabel(c)}`, href: paths.levelCountry(p.level.id, c.id), count: n });
+  }
+}
+
+const siteUrl = Astro.site ?? new URL('https://example.com');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: seo.title,
+  description: seo.description,
+  url: new URL(Astro.url.pathname, siteUrl).href,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: p.items.length,
+    itemListElement: p.items.slice(0, 50).map((s, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      url: new URL(link(paths.scholarship(s.id)), siteUrl).href,
+      name: s.data.title,
+    })),
+  },
+};
+
+const facts =
+  p.kind === 'country'
+    ? [
+        ['Average tuition', p.country.data.averageTuition],
+        ['Living cost', p.country.data.livingCost],
+        ['Language', p.country.data.language],
+        ['Post-study work', p.country.data.postStudyWork],
+      ].filter(([, v]) => v)
+    : [];
+const sideCountry = p.kind === 'country' || p.kind === 'levelCountry' ? p.country : null;
+const otherCountries = d.countries.filter((c) => (d.countryCount.get(c.id) ?? 0) > 0 && c.id !== sideCountry?.id);
+// On country pages, link to degree+country pages that exist; elsewhere to plain degree pages.
+const sideLevels = sideCountry
+  ? d.levels.filter((l) => d.inLevel(l.id).some((s) => s.data.countries.includes(sideCountry.id)))
+  : d.levels;
+---
+
+<BaseLayout title={seo.title} description={seo.description} jsonLd={jsonLd} noindex={p.items.length === 0}>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} />
+      <h1>
+        {'country' in p && <Flag code={p.country.data.code} size="lg" />}
+        {seo.h1}
+      </h1>
+      <p class="lead">{intro}</p>
+      <ul class="phead-stats">
+        <li><strong>{p.items.length}</strong> scholarship{p.items.length === 1 ? '' : 's'}</li>
+        <li><strong>{open.length}</strong> open now</li>
+        <li><strong>{p.items.filter((s) => s.data.funding === 'fully-funded').length}</strong> fully funded</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <div class="layout-main">
+      {
+        facts.length > 0 && (
+          <dl class="facts">
+            {facts.map(([k, v]) => (
+              <div><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+          </dl>
+        )
+      }
+
+      {
+        combos.length > 0 && (
+          <nav class="chips" aria-label="Narrow down">
+            <span class="chips-label">Narrow down:</span>
+            {combos.map((c) => <a class="chip" href={link(c.href)}>{c.label} <span>{c.count}</span></a>)}
+          </nav>
+        )
+      }
+
+      <section aria-labelledby="open-h">
+        <h2 id="open-h" class="sec-h">Open scholarships <span class="count">{open.length}</span></h2>
+        {open.length === 0 && (
+          <div class="empty">
+            <p>No open scholarships here right now. Check the recently closed list below or <a href={link('/scholarships/')}>browse all scholarships</a>.</p>
+          </div>
+        )}
+        <div class="sch-list">{open.map((s) => <ScholarshipItem s={s} data={d} />)}</div>
+      </section>
+
+      {
+        closed.length > 0 && (
+          <section aria-labelledby="closed-h">
+            <h2 id="closed-h" class="sec-h">Recently closed <small>— usually reopen next cycle</small></h2>
+            <div class="sch-list">{closed.map((s) => <ScholarshipItem s={s} data={d} />)}</div>
+          </section>
+        )
+      }
+
+      {Content && <article class="prose guide-body"><Content /></article>}
+
+      <Faq items={faqs} />
+    </div>
+
+    <aside class="layout-side">
+      {
+        p.kind !== 'level' && (
+          <div class="side-box">
+            <p class="side-h">By degree</p>
+            <ul class="side-list">
+              {sideLevels.map((l) => (
+                <li><a href={link(sideCountry ? paths.levelCountry(l.id, sideCountry.id) : paths.level(l.id))}>
+                  {l.data.name}{sideCountry ? ` in ${countryLabel(sideCountry)}` : ''}
+                </a></li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+      <div class="side-box">
+        <p class="side-h">Other countries</p>
+        <ul class="side-list">
+          {otherCountries.slice(0, 15).map((c) => (
+            <li><a href={link(paths.country(c.id))}><Flag code={c.data.code} size="sm" /> {c.data.name} <span class="n">{d.countryCount.get(c.id)}</span></a></li>
+          ))}
+        </ul>
+        <a class="side-more" href={link('/scholarships-by-country/')}>All countries <Icon name="arrow-right" size={13} /></a>
+      </div>
+      <div class="side-box">
+        <p class="side-h">Funding</p>
+        <ul class="side-list">
+          {FUNDING.map((f) => <li><a href={link(paths.funding(f.id))}>{f.name} Scholarships</a></li>)}
+        </ul>
+      </div>
+    </aside>
+  </div>
+</BaseLayout>

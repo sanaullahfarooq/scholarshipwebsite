@@ -1,0 +1,86 @@
+---
+import Icon from './Icon.astro';
+import Flag from './Flag.astro';
+import { site, link } from '../lib/site';
+import { loadData, paths, FUNDING, countryLabel } from '../lib/data';
+
+const d = await loadData();
+const current = Astro.url.pathname;
+const navCountries = d.popularCountries.slice(0, 12);
+const isActive = (p: string) => current.startsWith(link(p));
+---
+
+<header class="hdr">
+  <div class="wrap hdr-row">
+    <a href={link('/')} class="brand" aria-label={`${site.siteName} home`}>
+      <span class="brand-mark"><Icon name="cap" size={20} /></span>
+      <span class="brand-text">
+        <strong>{site.siteName}</strong>
+        <small>{site.siteTagline}</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <details class="mega">
+        <summary class={isActive('/scholarships/') ? 'active' : ''}>
+          Scholarships <Icon name="chevron-down" size={14} />
+        </summary>
+        <div class="mega-panel">
+          <div>
+            <p class="mega-h">By country</p>
+            <ul class="mega-countries">
+              {navCountries.map((c) => (
+                <li><a href={link(paths.country(c.id))}><Flag code={c.data.code} size="sm" /> {countryLabel(c)}</a></li>
+              ))}
+            </ul>
+            <a class="mega-all" href={link('/scholarships-by-country/')}>All countries <Icon name="arrow-right" size={13} /></a>
+          </div>
+          <div>
+            <p class="mega-h">By degree</p>
+            <ul>
+              {d.levels.map((l) => <li><a href={link(paths.level(l.id))}>{l.data.name}</a></li>)}
+            </ul>
+            <p class="mega-h">By funding</p>
+            <ul>
+              {FUNDING.map((f) => <li><a href={link(paths.funding(f.id))}>{f.name}</a></li>)}
+            </ul>
+          </div>
+          <div>
+            <p class="mega-h">By subject</p>
+            <ul>
+              {d.subjects.map((s) => <li><a href={link(paths.subject(s.id))}>{s.data.name}</a></li>)}
+            </ul>
+            <a class="mega-all" href={link('/scholarships/')}>Browse all scholarships <Icon name="arrow-right" size={13} /></a>
+          </div>
+        </div>
+      </details>
+      <a href={link('/scholarships-by-country/')} class={isActive('/scholarships-by-country/') ? 'active' : ''}>Countries</a>
+      <a href={link('/deadlines/')} class={isActive('/deadlines/') ? 'active' : ''}>Deadlines</a>
+      <a href={link('/news/')} class={isActive('/news/') ? 'active' : ''}>News</a>
+      <a href={link('/guides/')} class={isActive('/guides/') ? 'active' : ''}>Guides</a>
+    </nav>
+
+    <form action={link('/scholarships/')} method="get" class="hdr-search" role="search">
+      <label class="sr-only" for="hdr-q">Search scholarships</label>
+      <input id="hdr-q" type="search" name="q" placeholder="Search scholarships…" maxlength="80" />
+      <button type="submit" aria-label="Search"><Icon name="search" size={16} /></button>
+    </form>
+
+    <details class="mnav">
+      <summary aria-label="Menu"><Icon name="menu" size={22} /></summary>
+      <div class="mnav-panel">
+        <form action={link('/scholarships/')} method="get" class="mnav-search" role="search">
+          <input type="search" name="q" placeholder="Search scholarships…" aria-label="Search scholarships" maxlength="80" />
+        </form>
+        <a href={link('/scholarships/')}>All scholarships</a>
+        <a href={link('/scholarships-by-country/')}>By country</a>
+        <a href={link('/scholarships-by-degree/')}>By degree</a>
+        <a href={link('/scholarships-by-subject/')}>By subject</a>
+        <a href={link(paths.funding('fully-funded'))}>Fully funded</a>
+        <a href={link('/deadlines/')}>Deadlines</a>
+        <a href={link('/news/')}>News</a>
+        <a href={link('/guides/')}>Guides</a>
+      </div>
+    </details>
+  </div>
+</header>

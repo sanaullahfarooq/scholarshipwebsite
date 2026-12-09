@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { link } from '../lib/site';
+---
+
+<BaseLayout title="Page not found" brandSuffix noindex>
+  <section class="phead">
+    <div class="wrap narrow">
+      <h1>Page not found</h1>
+      <p class="lead">This page may have moved, or the scholarship listing was renamed.</p>
+      <p><a class="btn btn-primary" href={link('/scholarships/')}>Browse all scholarships</a></p>
+    </div>
+  </section>
+</BaseLayout>

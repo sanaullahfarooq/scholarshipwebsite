@@ -1,0 +1,197 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ScholarshipItem from '../../components/ScholarshipItem.astro';
+import Faq from '../../components/Faq.astro';
+import Flag from '../../components/Flag.astro';
+import Icon from '../../components/Icon.astro';
+import { site, link, fill, asset, formatDate, isoDate } from '../../lib/site';
+import { safeHttpUrl } from '../../lib/safe-url';
+import { loadData, paths, statusOf, deadlineText, daysLeft, countryLabel, type Scholarship } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const d = await loadData();
+  return d.scholarships.map((s) => ({ params: { slug: s.id }, props: { s } }));
+}
+
+const { s } = Astro.props as { s: Scholarship };
+const d = await loadData();
+const { Content } = await render(s);
+const x = s.data;
+
+const countries = x.countries.map((id) => d.countryById.get(id)!);
+const levels = x.levels.map((id) => d.levelById.get(id)!);
+const subjects = x.subjects.map((id) => d.subjectById.get(id)!);
+const primary = countries[0];
+const status = statusOf(s);
+const days = daysLeft(x.deadline);
+const applyUrl = safeHttpUrl(x.officialUrl);
+
+const title = x.seoTitle ? fill(x.seoTitle, { title: x.title }) : fill(site.seo.scholarshipTitle, { title: x.title });
+const description = x.seoDescription || x.summary;
+
+// Related: same country first, then same degree level.
+const related = d.scholarships
+  .filter((o) => o.id !== s.id)
+  .map((o) => ({
+    o,
+    score:
+      (o.data.countries.some((c) => x.countries.includes(c)) ? 2 : 0) +
+      (o.data.levels.some((l) => x.levels.includes(l)) ? 1 : 0),
+  }))
+  .filter((r) => r.score > 0)
+  .sort((a, b) => b.score - a.score)
+  .slice(0, 4)
+  .map((r) => r.o);
+
+const facts: [string, string][] = [
+  ['Host', x.host],
+  ['Country', countries.map((c) => c.data.name).join(', ')],
+  ['Degree level', levels.map((l) => l.data.name).join(', ')],
+  ['Subjects', subjects.length ? subjects.map((sub) => sub.data.name).join(', ') : 'All subjects'],
+  ['Funding', x.fundingDetail || (x.funding === 'fully-funded' ? 'Fully funded' : 'Partially funded')],
+  ['Eligible nationalities', x.eligibleNationalities],
+  ['Deadline', deadlineText(s)],
+  ...(x.starts ? [['Programme starts', x.starts] as [string, string]] : []),
+  ...(x.awardsCount ? [['Number of awards', x.awardsCount] as [string, string]] : []),
+];
+
+const siteUrl = Astro.site ?? new URL('https://example.com');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: x.title,
+  description,
+  datePublished: isoDate(x.publishedAt ?? x.updatedAt),
+  dateModified: isoDate(x.updatedAt ?? x.publishedAt),
+  mainEntityOfPage: new URL(Astro.url.pathname, siteUrl).href,
+  author: { '@type': 'Organization', name: site.siteName },
+  publisher: { '@type': 'Organization', name: site.siteName },
+  ...(x.coverImage ? { image: new URL(asset(x.coverImage)!, siteUrl).href } : {}),
+  about: {
+    '@type': 'MonetaryGrant',
+    name: x.title,
+    funder: { '@type': 'Organization', name: x.host },
+    url: applyUrl,
+  },
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogType="article"
+  image={asset(x.coverImage)}
+  publishedTime={isoDate(x.publishedAt)}
+  modifiedTime={isoDate(x.updatedAt)}
+  jsonLd={jsonLd}
+>
+  <section class="phead phead-detail">
+    <div class="wrap">
+      <Breadcrumbs
+        items={[
+          { name: `Scholarships in ${countryLabel(primary)}`, href: paths.country(primary.id) },
+          { name: x.title },
+        ]}
+      />
+      <div class="detail-head">
+        <Flag code={primary.data.code} size="lg" />
+        <div>
+          <h1>{x.title}</h1>
+          <p class="detail-host"><Icon name="building" size={15} /> {x.host}</p>
+        </div>
+      </div>
+      <ul class="sch-tags">
+        <li class={`tag tag-${x.funding}`}>{x.funding === 'fully-funded' ? 'Fully Funded' : 'Partial Funding'}</li>
+        {levels.map((l) => <li class="tag"><a href={link(paths.level(l.id))}>{l.data.name}</a></li>)}
+        {countries.map((c) => <li class="tag"><a href={link(paths.country(c.id))}>{c.data.name}</a></li>)}
+        <li class={`tag tag-status tag-${status}`}>
+          <Icon name="calendar" size={13} />
+          {status === 'closed' ? 'Closed' : status === 'rolling' ? 'Rolling deadline' : status === 'closing' ? `Closes in ${days} days` : `Deadline ${deadlineText(s)}`}
+        </li>
+      </ul>
+      <p class="updated">Last updated {formatDate(x.updatedAt ?? x.publishedAt)}</p>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <article class="layout-main">
+      {status === 'closed' && (
+        <div class="notice">
+          <strong>Applications for this round are closed.</strong> This scholarship usually reopens next cycle. Bookmark this page — we update it when the new call opens.
+        </div>
+      )}
+
+      {x.coverImage && <img class="cover" src={asset(x.coverImage)} alt={x.title} width="1200" height="630" />}
+
+      <p class="lead">{x.summary}</p>
+
+      <section class="facts-table" aria-labelledby="facts-h">
+        <h2 id="facts-h">Scholarship summary</h2>
+        <dl>
+          {facts.map(([k, v]) => (
+            <div><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      </section>
+
+      <div class="prose"><Content /></div>
+
+      {x.coverageBullets.length > 0 && (
+        <section>
+          <h2>What the scholarship covers</h2>
+          <ul class="ticks">{x.coverageBullets.map((b) => <li>{b}</li>)}</ul>
+        </section>
+      )}
+
+      {x.eligibilityBullets.length > 0 && (
+        <section>
+          <h2>Eligibility criteria</h2>
+          <ul class="ticks">{x.eligibilityBullets.map((b) => <li>{b}</li>)}</ul>
+        </section>
+      )}
+
+      {x.applicationSteps.length > 0 && (
+        <section>
+          <h2>How to apply</h2>
+          <ol class="steps">{x.applicationSteps.map((b) => <li>{b}</li>)}</ol>
+        </section>
+      )}
+
+      <div class="apply-box">
+        <div>
+          <strong>Ready to apply?</strong>
+          <span>Apply only on the official website of {x.host}. Applications are free.</span>
+        </div>
+        <a href={applyUrl} class="btn btn-primary" target="_blank" rel="noopener noreferrer nofollow">
+          Official website <Icon name="external-link" size={15} />
+        </a>
+      </div>
+
+      <Faq items={x.faqs} />
+
+      {related.length > 0 && (
+        <section>
+          <h2>Similar scholarships</h2>
+          <div class="sch-list">{related.map((o) => <ScholarshipItem s={o} data={d} />)}</div>
+        </section>
+      )}
+    </article>
+
+    <aside class="layout-side">
+      <div class="side-box side-sticky">
+        <p class="side-h">Deadline</p>
+        <p class={`side-deadline tag-${status}`}>{deadlineText(s)}</p>
+        {days !== null && days >= 0 && <p class="side-sub">{days} days left</p>}
+        <a href={applyUrl} class="btn btn-primary btn-block" target="_blank" rel="noopener noreferrer nofollow">
+          Apply on official site <Icon name="external-link" size={15} />
+        </a>
+        <ul class="side-list">
+          {levels.map((l) => <li><a href={link(paths.levelCountry(l.id, primary.id))}>More {l.data.name} scholarships in {countryLabel(primary)}</a></li>)}
+          <li><a href={link(paths.country(primary.id))}>All scholarships in {countryLabel(primary)}</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</BaseLayout>

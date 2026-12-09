@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Flag from '../../components/Flag.astro';
+import { link, year, formatDate } from '../../lib/site';
+import { loadData, paths, sortByDeadline, daysLeft, countryLabel } from '../../lib/data';
+
+const d = await loadData();
+const upcoming = sortByDeadline(d.scholarships);
+const months = new Map<string, typeof upcoming>();
+for (const s of upcoming) {
+  const key = s.data.deadline!.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  months.set(key, [...(months.get(key) ?? []), s]);
+}
+const rolling = d.scholarships.filter((s) => !s.data.deadline);
+const title = `Scholarship Deadlines ${year}: Upcoming Application Dates`;
+---
+
+<BaseLayout
+  title={title}
+  description={`Month-by-month calendar of upcoming scholarship deadlines for ${year}. See which fully funded scholarships close soon and apply on time.`}
+>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'Deadlines' }]} />
+      <h1>{title}</h1>
+      <p class="lead">{upcoming.length} upcoming deadlines, soonest first. Always confirm the date on the official website.</p>
+    </div>
+  </section>
+  <div class="wrap sec">
+    {
+      [...months.entries()].map(([month, list]) => (
+        <section class="dl-month">
+          <h2 class="sec-h">{month}</h2>
+          <table class="dl-table">
+            <thead><tr><th>Deadline</th><th>Scholarship</th><th>Country</th><th>Days left</th></tr></thead>
+            <tbody>
+              {list.map((s) => {
+                const c = d.countryById.get(s.data.countries[0])!;
+                const n = daysLeft(s.data.deadline)!;
+                return (
+                  <tr>
+                    <td class="nowrap">{formatDate(s.data.deadline)}</td>
+                    <td><a href={link(paths.scholarship(s.id))}>{s.data.title}</a></td>
+                    <td class="nowrap"><a href={link(paths.country(c.id))}><Flag code={c.data.code} size="sm" /> {countryLabel(c)}</a></td>
+                    <td class={n <= 30 ? 'urgent' : ''}>{n}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      ))
+    }
+    {
+      rolling.length > 0 && (
+        <section class="dl-month">
+          <h2 class="sec-h">Rolling / varies</h2>
+          <ul class="side-list">
+            {rolling.map((s) => <li><a href={link(paths.scholarship(s.id))}>{s.data.title}</a></li>)}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

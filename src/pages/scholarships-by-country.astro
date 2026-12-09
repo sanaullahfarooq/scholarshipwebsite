@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Flag from '../components/Flag.astro';
+import { link, year } from '../lib/site';
+import { loadData, paths, countryLabel } from '../lib/data';
+
+const d = await loadData();
+const regions = new Map<string, typeof d.countries>();
+for (const c of d.countries) {
+  const list = regions.get(c.data.region) ?? [];
+  list.push(c);
+  regions.set(c.data.region, list);
+}
+const sortedRegions = [...regions.entries()].sort(([a], [b]) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b)));
+const title = `Scholarships by Country ${year} for International Students`;
+---
+
+<BaseLayout
+  title={title}
+  description={`Browse scholarships for international students in ${d.countries.length} study destinations, grouped by region. Fully funded awards in the USA, UK, Europe, Asia and more for ${year}.`}
+>
+  <section class="phead">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'Countries' }]} />
+      <h1>{title}</h1>
+      <p class="lead">Choose a study destination to see every scholarship available there, including fully funded government and university awards.</p>
+    </div>
+  </section>
+  <div class="wrap sec">
+    {
+      sortedRegions.map(([region, list]) => (
+        <section class="region">
+          <h2 class="sec-h">{region}</h2>
+          <ul class="country-grid">
+            {list.map((c) => {
+              const n = d.countryCount.get(c.id) ?? 0;
+              return (
+                <li>
+                  <a href={link(paths.country(c.id))}>
+                    <Flag code={c.data.code} size="lg" />
+                    <span><strong>Scholarships in {countryLabel(c)}</strong><small>{n} scholarship{n === 1 ? '' : 's'}</small></span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,114 @@
+---
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
+import 'flag-icons/css/flag-icons.min.css';
+import '../styles/global.css';
+
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { site, link, fill } from '../lib/site';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Appends " | Brand" to the <title>. Off for keyword titles on category pages. */
+  brandSuffix?: boolean;
+  ogType?: 'website' | 'article';
+  image?: string;
+  noindex?: boolean;
+  publishedTime?: string;
+  modifiedTime?: string;
+  jsonLd?: unknown | unknown[];
+}
+
+const {
+  title,
+  description = fill(site.siteDescription, {}),
+  brandSuffix = false,
+  ogType = 'website',
+  image,
+  noindex = false,
+  publishedTime,
+  modifiedTime,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = brandSuffix && !title.includes(site.siteName) ? `${title} | ${site.siteName}` : title;
+const siteUrl = Astro.site ?? new URL('https://example.com');
+const canonical = new URL(Astro.url.pathname, siteUrl).href;
+const ogImage = image ? new URL(image, siteUrl).href : undefined;
+const ldItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+
+// Content-Security-Policy for the static site (not in dev: Vite and the CMS use inline scripts).
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  'upgrade-insecure-requests',
+].join('; ');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={csp} />}
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#1e40af" />
+    <link rel="icon" href={link('/favicon.svg')} type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.siteName} – latest scholarships`} href={link('/rss.xml')} />
+    <link rel="sitemap" href={link('/sitemap-index.xml')} />
+
+    <meta property="og:site_name" content={site.siteName} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en_US" />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+
+    {ldItems.map((item) => <JsonLd data={item} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      // Close open menus when clicking elsewhere or pressing Escape.
+      const menus = () => document.querySelectorAll<HTMLDetailsElement>('details.mega[open], details.mnav[open]');
+      document.addEventListener('click', (e) => {
+        menus().forEach((m) => {
+          if (!m.contains(e.target as Node)) m.open = false;
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') menus().forEach((m) => (m.open = false));
+      });
+    </script>
+  </body>
+</html>

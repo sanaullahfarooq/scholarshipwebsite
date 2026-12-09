@@ -1,0 +1,14 @@
+---
+import PostList from '../../components/PostList.astro';
+import { year } from '../../lib/site';
+import { loadData, paths } from '../../lib/data';
+
+const d = await loadData();
+---
+
+<PostList
+  title={`Scholarship News ${year}`}
+  description="Latest scholarship announcements, results, deadline changes and application tips for international students."
+  crumb="News"
+  posts={d.news.map((n) => ({ href: paths.news(n.id), title: n.data.title, excerpt: n.data.excerpt, date: n.data.publishedAt, kind: n.data.category }))}
+/>

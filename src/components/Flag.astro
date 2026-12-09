@@ -1,0 +1,10 @@
+---
+interface Props {
+  code: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+const { code, size = 'md' } = Astro.props;
+const safe = /^[a-z]{2}$/i.test(code) ? code.toLowerCase() : 'xx';
+---
+
+<span class={`flag flag-${size} fi fi-${safe}`} aria-hidden="true"></span>

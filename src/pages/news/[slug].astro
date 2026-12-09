@@ -1,0 +1,14 @@
+---
+import PostView from '../../components/PostView.astro';
+import { loadData, paths, type News } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const d = await loadData();
+  return d.news.map((n) => ({ params: { slug: n.id }, props: { n } }));
+}
+const { n } = Astro.props as { n: News };
+const d = await loadData();
+const related = d.news.filter((o) => o.id !== n.id).slice(0, 5).map((o) => ({ href: paths.news(o.id), title: o.data.title }));
+---
+
+<PostView entry={n} section={{ name: 'News', href: '/news/' }} related={related} />
