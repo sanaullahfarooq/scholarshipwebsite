@@ -27,11 +27,12 @@ const REGIONS = ['Africa', 'Asia', 'Europe', 'Middle East', 'North America', 'Oc
 );
 
 export default config({
-  // SECURITY: 'local' mode has NO authentication. astro.config.mjs only enables
-  // Keystatic under `astro dev`, so it never runs on a public server.
-  // Switch to { kind: 'github', repo: 'owner/repo' } (GitHub login) if you want
-  // to edit content on a deployed site, then enable it in astro.config.mjs.
-  storage: { kind: 'local' },
+  // `npm run dev`: edits are saved as files on your PC ('local' has no login, dev only).
+  // Live site (Cloudflare): editors sign in with GitHub and each save is a commit to
+  // this repository. Only GitHub users with write access to the repo can save.
+  storage: import.meta.env.DEV
+    ? { kind: 'local' }
+    : { kind: 'github', repo: { owner: 'sanaullahfarooq', name: 'scholarshipwebsite' } },
   ui: {
     brand: { name: 'Scholarship CMS' },
     navigation: {

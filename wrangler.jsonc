@@ -1,0 +1,8 @@
+{
+  // Cloudflare Worker settings. The Astro adapter fills in the entry point,
+  // static assets and compatibility date automatically at build time.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "scholarshipwebsite",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+}
